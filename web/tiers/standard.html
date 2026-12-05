@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraDrop Pro • مركز المشاركة المحلي</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/app-logo.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="/tiers/standard.css" />
+</head>
+<body>
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-card glass">
+      <img src="/assets/icons/lock.svg" class="icon-lg" alt="Lock" />
+      <h2 data-i18n="pinTitle">أدخل رمز الدخول</h2>
+      <p class="muted" data-i18n="pinSub">هذه الجلسة محمية برمز أمان</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="••••" autocomplete="off" />
+      <button id="pinSubmit" class="btn btn-primary" data-i18n="unlock">فتح الجلسة</button>
+      <p id="pinError" class="error-text"></p>
+    </div>
+  </div>
+
+  <div id="previewModal" class="modal hidden">
+    <div class="modal-card modal-wide glass">
+      <div class="modal-header">
+        <span id="previewTitle">معاينة</span>
+        <div class="modal-actions">
+          <button id="previewPrevBtn" class="btn btn-sm btn-ghost hidden"><img src="/assets/icons/prev.svg" class="icon-xs" alt="" /></button>
+          <button id="previewNextBtn" class="btn btn-sm btn-ghost hidden"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /></button>
+          <button id="previewOcrBtn" class="btn btn-sm btn-ghost hidden"><img src="/assets/icons/ocr.svg" class="icon-xs" alt="" /> استخراج النص</button>
+          <button id="previewSaveBtn" class="btn btn-sm btn-primary hidden"><img src="/assets/icons/save.svg" class="icon-xs" alt="" /> حفظ التعديل</button>
+          <a id="previewDownload" class="btn btn-sm btn-primary" download>
+            <img src="/assets/icons/download.svg" class="icon-xs" alt="" />
+            <span data-i18n="download">تنزيل</span>
+          </a>
+          <button id="previewClose" class="btn btn-sm btn-ghost"><img src="/assets/icons/close.svg" class="icon-xs" alt="" /></button>
+        </div>
+      </div>
+      <div id="previewBody" class="preview-body"></div>
+    </div>
+  </div>
+
+  <div id="qrModal" class="modal hidden">
+    <div class="modal-card glass">
+      <div class="modal-header">
+        <span data-i18n="connectDevice">ربط الأجهزة عبر الشبكة</span>
+        <button id="qrClose" class="btn btn-sm btn-ghost"><img src="/assets/icons/close.svg" class="icon-xs" alt="" /></button>
+      </div>
+      <p class="muted" data-i18n="scanOrCopy">افتح هذا العنوان من متصفح أي جهاز متصل بنفس الشبكة:</p>
+      <img id="qrSvgImg" src="/api/qr.svg" alt="QR" style="width:170px; height:170px; border-radius:10px; margin:8px auto; display:block; border:1px solid var(--border);" />
+      <div id="networkUrlBox" class="code-box"></div>
+      <div id="shortDomainBox" class="code-box">http://wse.monaim</div>
+      <div class="bridge-form" style="margin-bottom:10px;">
+        <input id="customDomainInput" type="text" dir="ltr" placeholder="wse.monaim" />
+        <button id="saveDomainBtn" class="btn btn-ghost btn-sm">تخصيص الرابط</button>
+      </div>
+      <button id="copyUrlBtn" class="btn btn-primary" style="width:100%">
+        <img src="/assets/icons/copy.svg" class="icon-xs" alt="" />
+        <span data-i18n="copyLink">نسخ العنوان</span>
+      </button>
+      <button id="copyGuestBtn" class="btn btn-ghost" style="width:100%; margin-top:8px;">
+        <img src="/assets/icons/upload.svg" class="icon-xs" alt="" />
+        <span>نسخ رابط صندوق الضيوف (/guest)</span>
+      </button>
+      <button id="pingTestBtn" class="btn btn-ghost" style="width:100%; margin-top:8px;"><img src="/assets/icons/wifi.svg" class="icon-xs" alt="" /> قياس سرعة الاستجابة (Ping)</button>
+    </div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="brand-logo">
+        <img src="/assets/icons/app-logo.svg" alt="AuraDrop" />
+      </div>
+      <div style="min-width:0;">
+        <h1>AuraDrop Pro <span id="platformBadge" class="badge">Local</span></h1>
+        <p id="serverAddr" class="subtitle">...</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <span id="peerBadge" class="badge">1 متصل</span>
+      <button id="qrBtn" class="btn btn-ghost btn-icon" title="ربط جهاز / QR">
+        <img src="/assets/icons/wifi.svg" class="icon-sm" alt="WiFi" />
+      </button>
+      <button id="settingsBtn" class="btn btn-primary btn-sm" title="الإعدادات والمظهر">الإعدادات</button>
+    </div>
+  </header>
+
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card glass" style="text-align:start;">
+      <div class="modal-header">
+        <span>إعدادات الواجهة والتنقل</span>
+        <button id="settingsClose" class="btn btn-sm btn-ghost"><img src="/assets/icons/close.svg" class="icon-xs" alt="" /></button>
+      </div>
+      <div style="display:grid; gap:10px;">
+        <div class="stream-field">
+          <label>المظهر (Theme)</label>
+          <select id="themeSelect"><option value="dark">فحمي ليلي (Obsidian)</option><option value="ocean">محيط عميق (Ocean)</option><option value="emerald">زمردي (Emerald)</option><option value="light">ورقي فاتح (Light)</option></select>
+        </div>
+        <div class="stream-field">
+          <label>مستوى الأداء والتصميم</label>
+          <select id="tierSelect"><option value="lite">خفيف (Lite)</option><option value="standard">متوازن (Standard)</option><option value="pro">زجاجي (Pro Glass)</option></select>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+          <button id="langBtn" class="btn btn-ghost btn-sm" style="flex:1;">تبديل اللغة (AR/EN)</button>
+          <a href="/downloads" class="btn btn-ghost btn-sm" style="flex:1;"><img src="/assets/icons/package.svg" class="icon-xs" alt="" /> التنزيلات</a>
+          <a href="/games" class="btn btn-ghost btn-sm" style="flex:1;"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /> الألعاب</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <section class="stats-grid">
+      <div class="stat-card glass">
+        <img src="/assets/icons/folder.svg" class="icon-md" alt="" />
+        <div>
+          <span class="stat-val" id="statFiles">0</span>
+          <span class="stat-lbl" data-i18n="itemsCount">ملف ومجلد</span>
+        </div>
+      </div>
+      <div class="stat-card glass">
+        <img src="/assets/icons/upload.svg" class="icon-md" alt="" />
+        <div>
+          <span class="stat-val" id="statTransferred">0 B</span>
+          <span class="stat-lbl" data-i18n="transferredLbl">البيانات المنقولة</span>
+        </div>
+      </div>
+      <div class="stat-card glass">
+        <img src="/assets/icons/wifi.svg" class="icon-md" alt="" />
+        <div>
+          <span class="stat-val" id="statSys">—</span>
+          <span class="stat-lbl" data-i18n="sysLoadLbl">المساحة والذاكرة</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="files">
+        <img src="/assets/icons/folder.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabFiles">الملفات</span>
+      </button>
+      <button class="tab" data-tab="watch">
+        <img src="/assets/icons/play.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabWatch">قارئ الفيديو والسينما</span>
+      </button>
+      <button class="tab" data-tab="stream">
+        <img src="/assets/icons/video.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabStream">البث المباشر HD</span>
+      </button>
+      <button class="tab" data-tab="bridge">
+        <img src="/assets/icons/smartphone.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabBridge">جسر الأجهزة</span>
+      </button>
+      <button class="tab" data-tab="call"><img src="/assets/icons/video.svg" class="icon-xs" alt="" /> <span>مكالمة فيديو</span></button>
+      <button class="tab" data-tab="chat">
+        <img src="/assets/icons/send.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabChat">الدردشة</span>
+        <span id="chatUnread" class="tab-badge hidden">0</span>
+      </button>
+      <button class="tab" data-tab="clipboard">
+        <img src="/assets/icons/clipboard.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabClipboard">الحافظة</span>
+      </button>
+      <button class="tab" data-tab="terminal">
+        <img src="/assets/icons/terminal.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabTerminal">الطرفية</span>
+      </button>
+      <button class="tab" data-tab="control">
+        <img src="/assets/icons/audio.svg" class="icon-xs" alt="" />
+        <span data-i18n="tabControl">التحكم</span>
+      </button>
+    </div>
+
+    <section id="tab-files" class="tab-panel active">
+      <div id="dropZone" class="dropzone glass">
+        <div class="drop-anim">
+          <img src="/assets/icons/upload.svg" class="icon-xl" alt="Upload" />
+        </div>
+        <h3 data-i18n="dropTitle">اسحب الملفات وأفلتها هنا للمشاركة الفورية</h3>
+        <p class="muted" data-i18n="dropSub">نقل سريع ومباشر عبر الشبكة المحلية دون استهلاك الإنترنت</p>
+        <div class="drop-buttons">
+          <label class="btn btn-primary">
+            <img src="/assets/icons/plus.svg" class="icon-xs" alt="" />
+            <span data-i18n="chooseFiles">اختيار ملفات</span>
+            <input id="fileInput" type="file" multiple hidden />
+          </label>
+          <label class="btn btn-ghost"><img src="/assets/icons/folder.svg" class="icon-xs" alt="" /> <span>رفع مجلد</span><input id="folderInput" type="file" webkitdirectory directory multiple hidden /></label>
+          <button id="organizeBtn" class="btn btn-ghost" title="تنظيم الملفات حسب النوع"><img src="/assets/icons/folder.svg" class="icon-xs" alt="" /> <span>تنظيم تلقائي</span></button>
+          <button id="dupBtn" class="btn btn-ghost" title="كشف الملفات المكررة عبر C++"><img src="/assets/icons/shield.svg" class="icon-xs" alt="" /> <span>كشف المكررات</span></button>
+          <button id="mkdirBtn" class="btn btn-ghost">
+            <img src="/assets/icons/folder-plus.svg" class="icon-xs" alt="" />
+            <span data-i18n="newFolder">مجلد جديد</span>
+          </button>
+          <button id="zipSelectedBtn" class="btn btn-ghost hidden">
+            <img src="/assets/icons/download.svg" class="icon-xs" alt="" />
+            <span data-i18n="downloadZip">تنزيل المحدد (ZIP)</span>
+          </button>
+        </div>
+        <div id="uploadProgressWrap" class="progress-wrap hidden">
+          <div class="progress-info">
+            <span id="uploadFileName">جارٍ الرفع...</span>
+            <span id="uploadPercent">0%</span>
+          </div>
+          <div class="progress-bar"><div id="uploadBar" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="toolbar glass">
+        <div id="breadcrumbs" class="breadcrumbs"></div>
+        <div class="search-box">
+          <img src="/assets/icons/search.svg" class="icon-xs" alt="" />
+          <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث عن ملف..." />
+        </div>
+        <button id="refreshBtn" class="btn btn-ghost btn-icon" title="تحديث">
+          <img src="/assets/icons/refresh.svg" class="icon-sm" alt="Refresh" />
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-chips">
+          <button class="chip active" data-filter="all">الكل</button>
+          <button class="chip" data-filter="video">فيديو</button>
+          <button class="chip" data-filter="audio">صوت</button>
+          <button class="chip" data-filter="image">صور</button>
+          <button class="chip" data-filter="doc">نصوص ومستندات</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;"><button id="viewToggleBtn" class="btn btn-sm btn-ghost" title="تبديل العرض شبكة/قائمة"><img src="/assets/icons/grid.svg" class="icon-xs" alt="" /></button><select id="sortSelect" class="btn btn-sm btn-ghost">
+          <option value="name">ترتيب: الاسم</option>
+          <option value="size">ترتيب: الحجم</option>
+          <option value="new">ترتيب: الأحدث</option>
+        </select></div>
+
+      <div id="fileList" class="file-list"></div>
+      <div style="text-align:center; margin-top:10px;">
+        <button id="loadMoreBtn" class="btn btn-ghost btn-sm hidden">عرض المزيد</button>
+      </div>
+    </section>
+
+    <section id="tab-watch" class="tab-panel">
+      <div class="clip-composer glass">
+        <h3 style="margin-bottom:6px" data-i18n="watchTitle">قارئ الفيديو المتقدّم والسينما المتزامنة</h3>
+        <p class="muted" style="margin-bottom:10px" data-i18n="watchSub">خفيف جداً على الذاكرة مع تحكم بالسرعة، الترجمة، التنقل بين الفيديوهات، والمشاهدة المتزامنة</p>
+        <div class="bridge-form" style="margin-bottom:10px;">
+          <select id="watchFileSelect"></select>
+          <button id="watchPlayLocalBtn" class="btn btn-ghost"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /> تشغيل</button>
+          <button id="watchPrevVidBtn" class="btn btn-ghost btn-sm"><img src="/assets/icons/prev.svg" class="icon-xs" alt="" /> السابق</button>
+          <button id="watchNextVidBtn" class="btn btn-ghost btn-sm"><img src="/assets/icons/next.svg" class="icon-xs" alt="" /> التالي</button>
+          <button id="watchHostBtn" class="btn btn-primary"><img src="/assets/icons/wifi.svg" class="icon-xs" alt="" /> مزامنة للجميع</button>
+        </div>
+        <div id="proPlayer" class="pro-player">
+          <video id="watchVideo" preload="metadata" playsinline></video>
+          <div class="player-controls">
+            <input id="playerSeek" type="range" min="0" max="100" value="0" step="0.1" class="player-seek" />
+            <div class="player-bar">
+              <div class="player-group">
+                <button id="vpPlayBtn" class="btn btn-sm btn-primary"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /></button>
+                <button id="vpBackBtn" class="btn btn-sm btn-ghost">-10s</button>
+                <button id="vpFwdBtn" class="btn btn-sm btn-ghost">+10s</button>
+                <span id="vpTime" class="player-time">00:00 / 00:00</span>
+              </div>
+              <div class="player-group">
+                <select id="vpSpeed" class="btn btn-sm btn-ghost" style="padding:4px 8px">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                  <option value="2">2.0x</option>
+                </select>
+                <input id="vpVol" type="range" min="0" max="1" step="0.05" value="1" style="width:70px; accent-color:var(--accent);" />
+                <label class="btn btn-sm btn-ghost" title="ترجمة SRT/VTT">
+                  CC
+                  <input id="vpSubInput" type="file" accept=".srt,.vtt" hidden />
+                </label>
+                <button id="vpShotBtn" class="btn btn-sm btn-ghost" title="لقطة شاشة"><img src="/assets/icons/camera.svg" class="icon-xs" alt="" /></button>
+                <button id="vpPipBtn" class="btn btn-sm btn-ghost" title="نافذة عائمة">PiP</button>
+                <button id="vpLoopBtn" class="btn btn-sm btn-ghost" title="تكرار"><img src="/assets/icons/repeat.svg" class="icon-xs" alt="" /></button><button id="vpTheaterBtn" class="btn btn-sm btn-ghost" title="وضع السينما"><img src="/assets/icons/monitor.svg" class="icon-xs" alt="" /></button><button id="vpFullBtn" class="btn btn-sm btn-ghost" title="ملء الشاشة"><img src="/assets/icons/fullscreen.svg" class="icon-xs" alt="" /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-stream" class="tab-panel">
+      <div class="clip-composer glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h3 data-i18n="streamTitle">استوديو البث المباشر عالي الدقة</h3>
+            <p class="muted" data-i18n="streamSub">بث فوري من الكاميرا أو الشاشة بدقة تصل إلى 1080p بدون إنترنت</p>
+          </div>
+          <span id="streamLiveBadge" class="live-badge hidden"><span class="live-dot"></span> LIVE</span>
+        </div>
+
+        <div class="stream-grid">
+          <div class="stream-field">
+            <label>الدقة (Resolution)</label>
+            <select id="streamRes">
+              <option value="640">SD • 480p (خفيف)</option>
+              <option value="1280" selected>HD • 720p (متوازن)</option>
+              <option value="1920">Full HD • 1080p (عالي الدقة)</option>
+            </select>
+          </div>
+          <div class="stream-field">
+            <label>معدل الإطارات (FPS)</label>
+            <select id="streamFps">
+              <option value="100">10 FPS (توفير البطارية)</option>
+              <option value="50" selected>20 FPS (سلس)</option>
+              <option value="33">30 FPS (فائق السلاسة)</option>
+              <option value="16">60 FPS (احترافي فائق السرعة)</option>
+            </select>
+          </div>
+          <div class="stream-field">
+            <label>جودة الصورة (<span id="streamQualVal">82</span>%)</label>
+            <input id="streamQual" type="range" min="50" max="95" value="82" />
+          </div>
+          <div class="stream-field">
+            <label>الكاميرا (للهاتف)</label>
+            <select id="streamFacing">
+              <option value="environment">الخلفية</option>
+              <option value="user">الأمامية</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="drop-buttons" style="justify-content:flex-start; margin-bottom:12px;">
+          <button id="startCamStreamBtn" class="btn btn-primary"><img src="/assets/icons/camera.svg" class="icon-xs" alt="" /> بدء بث الكاميرا</button>
+          <button id="startScreenStreamBtn" class="btn btn-ghost"><img src="/assets/icons/monitor.svg" class="icon-xs" alt="" /> بدء بث الشاشة</button>
+          <button id="stopStreamBtn" class="btn btn-danger hidden"><img src="/assets/icons/stop.svg" class="icon-xs" alt="" /> إيقاف البث</button>
+          <button id="watchStreamBtn" class="btn btn-ghost"><img src="/assets/icons/eye.svg" class="icon-xs" alt="" /> مشاهدة البث المباشر</button>
+          <button id="streamFullBtn" class="btn btn-ghost hidden"><img src="/assets/icons/fullscreen.svg" class="icon-xs" alt="" /> ملء الشاشة</button>
+          <button id="streamShotBtn" class="btn btn-ghost hidden"><img src="/assets/icons/camera.svg" class="icon-xs" alt="" /> حفظ لقطة</button>
+        </div>
+        <div id="activeStreamsList" class="drop-buttons" style="justify-content:flex-start; margin-bottom:10px;"></div>
+        <video id="localStreamPreview" autoplay muted playsinline class="hidden" style="max-width:100%; border-radius:10px; max-height:320px; border:1px solid var(--border);"></video>
+        <img id="remoteStreamView" class="hidden" style="max-width:100%; border-radius:10px; max-height:460px; border:1px solid var(--border);" alt="Live Stream" />
+      </div>
+    </section>
+
+    <section id="tab-bridge" class="tab-panel">
+      <div class="bridge-box glass">
+        <h3 data-i18n="bridgeTitle">ربط ومزامنة الأجهزة على الشبكة</h3>
+        <p class="muted" data-i18n="bridgeSub">اكتشف الأجهزة تلقائياً أو أدخل عنوان الجهاز الآخر لنقل الملفات ومزامنة المجلدات</p>
+        <div class="bridge-form">
+          <input id="remoteUrlInput" type="url" placeholder="http://192.168.1.x:8080" dir="ltr" />
+          <input id="remotePinInput" type="password" placeholder="رمز PIN (اختياري)" style="max-width:140px" />
+          <button id="bridgeConnectBtn" class="btn btn-primary">
+            <img src="/assets/icons/link.svg" class="icon-xs" alt="" />
+            <span data-i18n="connect">اتصال</span>
+          </button>
+          <button id="bridgeDiscoverBtn" class="btn btn-ghost"><img src="/assets/icons/search.svg" class="icon-xs" alt="" /> اكتشاف تلقائي</button>
+          <button id="bridgeSyncBtn" class="btn btn-ghost"><img src="/assets/icons/refresh.svg" class="icon-xs" alt="" /> مزامنة الآن</button>
+          <label class="btn btn-ghost" style="gap:6px;"><input id="autoSyncToggle" type="checkbox" /> <span>مزامنة تلقائية كل ثانية</span></label>
+        </div>
+      </div>
+
+      <div id="hotspotGuideCard" class="clip-composer glass">
+        <h4 style="margin-bottom:6px;">تشغيل سريع على الهاتف (بدون إنترنت)</h4>
+        <p class="muted" style="margin-bottom:8px;">ارفع ملف <code>auradrop.py</code> أو نزّل حزمة الهاتف مباشرة من هذا الحاسوب عبر الهوتسبوت، وشغّله في الخلفية بأمر واحد:</p>
+        <div id="termuxOneLiner" class="code-box">...</div>
+        <div class="drop-buttons" style="justify-content:flex-start;">
+          <button id="copyTermuxCmdBtn" class="btn btn-primary btn-sm">نسخ أمر التشغيل</button>
+          <a href="/api/auradrop.py" download="auradrop.py" class="btn btn-ghost btn-sm">تنزيل auradrop.py</a>
+          <a href="/api/termux-kit.zip" download="termux-kit.zip" class="btn btn-ghost btn-sm">تنزيل الحزمة (.zip)</a>
+        </div>
+      </div>
+
+      <div id="bridgeList" class="file-list"></div>
+    </section>
+
+        <section id="tab-call" class="tab-panel">
+      <div class="clip-composer glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h3>غرفة الاتصال الجماعي (صوت وصورة عبر الشبكة المحلية)</h3>
+            <p class="muted">محادثة فيديو وصوت مباشرة بين جميع المتصلين بدون إنترنت (WebRTC LAN)</p>
+          </div>
+          <div class="drop-buttons" style="margin-top:0;">
+            <button id="callJoinBtn" class="btn btn-primary btn-sm"><img src="/assets/icons/video.svg" class="icon-xs" alt="" /> انضمام للمكالمة</button>
+            <button id="callMicBtn" class="btn btn-ghost btn-sm hidden">كتم الميكروفون</button>
+            <button id="callCamBtn" class="btn btn-ghost btn-sm hidden">إيقاف الكاميرا</button>
+            <button id="callLeaveBtn" class="btn btn-danger btn-sm hidden">مغادرة</button>
+          </div>
+        </div>
+        <div id="callGrid" class="stats-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));"></div>
+      </div>
+    </section>
+
+<section id="tab-chat" class="tab-panel">
+      <div id="chatStream" class="chat-stream"></div>
+      <div class="clip-composer glass">
+        <div id="chatReplyPreview" class="code-box hidden" style="margin-top:0; display:flex; justify-content:space-between; align-items:center;">
+          <span id="chatReplyText"></span>
+          <button id="chatReplyCancel" class="btn btn-sm btn-ghost"><img src="/assets/icons/close.svg" class="icon-xs" alt="" /></button>
+        </div>
+        <div class="clip-actions" style="margin-top:0; margin-bottom:8px;">
+          <input id="chatSender" type="text" placeholder="اسم جهازك" class="sender-input" />
+          <button id="chatClearBtn" class="btn btn-sm btn-ghost">مسح المحادثة</button>
+        </div>
+        <textarea id="chatInput" rows="2" data-i18n-placeholder="chatPlaceholder" placeholder="اكتب رسالة فورية لجميع الأجهزة المتصلة..."></textarea>
+        <div class="clip-actions">
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm btn-ghost quick-emoji">تم</button><button class="btn btn-sm btn-ghost quick-emoji">موافق</button><button class="btn btn-sm btn-ghost quick-emoji">تم الإرسال</button>
+          </div>
+          <button id="chatSendBtn" class="btn btn-primary">
+            <img src="/assets/icons/send.svg" class="icon-xs" alt="" />
+            <span data-i18n="sendText">إرسال</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-clipboard" class="tab-panel">
+      <div class="clip-composer glass">
+        <textarea id="clipInput" rows="3" data-i18n-placeholder="clipPlaceholder" placeholder="ألصق نصاً أو رابطاً لمشاركته فوراً مع بقية أجهزتك..."></textarea>
+        <div class="clip-actions">
+          <input id="clipSender" type="text" placeholder="الجهاز" class="sender-input" />
+          <button id="clipSendBtn" class="btn btn-primary">
+            <img src="/assets/icons/send.svg" class="icon-xs" alt="" />
+            <span data-i18n="sendText">حفظ ومشاركة</span>
+          </button>
+        </div>
+      </div>
+            <div class="clip-composer glass">
+        <h4 style="margin-bottom:6px;">مترجم وأدوات النصوص المدمجة (بدون إنترنت)</h4>
+        <div class="bridge-form">
+          <input id="transInput" type="text" placeholder="اكتب كلمة أو جملة بالعربية أو الإنجليزية..." />
+          <button id="transBtn" class="btn btn-primary btn-sm">ترجمة فورية</button>
+        </div>
+        <div id="transResult" class="code-box hidden"></div>
+      </div>
+      <div id="clipList" class="clip-list"></div>
+    </section>
+
+    <section id="tab-terminal" class="tab-panel">
+      <div class="clip-composer glass">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 data-i18n="termTitle">الطرفية الحية المشتركة (Interactive PTY)</h3>
+          <div class="drop-buttons" style="margin-top:0;">
+            <button id="ptyStartBtn" class="btn btn-primary btn-sm">بدء جلسة حية</button>
+            <button id="ptyCtrlCBtn" class="btn btn-ghost btn-sm">Ctrl+C</button>
+            <button id="ptyOpenGuiBtn" class="btn btn-ghost btn-sm">فتح نافذة على الجهاز</button>
+            <button id="ptyStopBtn" class="btn btn-danger btn-sm">إغلاق الجلسة</button>
+          </div>
+        </div>
+        <div class="drop-buttons" style="justify-content:flex-start; margin-bottom:10px;">
+          <button class="btn btn-sm btn-ghost term-quick" data-cmd="uname -a">معلومات النظام</button>
+          <button class="btn btn-sm btn-ghost term-quick" data-cmd="df -h">مساحة التخزين</button>
+          <button class="btn btn-sm btn-ghost term-quick" data-cmd="uptime">مدة التشغيل</button>
+          <button class="btn btn-sm btn-ghost term-quick" data-cmd="ls -la">عرض الملفات</button>
+        </div>
+        <div class="bridge-form">
+          <input id="termCmdInput" type="text" dir="ltr" placeholder="أدخل أمراً للطرفية..." />
+          <button id="termRunBtn" class="btn btn-primary">إرسال</button>
+        </div>
+        <pre id="termOutput" style="margin-top:10px; padding:12px; border-radius:8px; background:#090b0f; border:1px solid var(--border); color:#e5e7eb; min-height:200px; max-height:380px; overflow:auto; direction:ltr; text-align:left; font-family:ui-monospace, monospace; white-space:pre-wrap;"></pre>
+      </div>
+    </section>
+
+    </section>
+
+    <section id="tab-control" class="tab-panel">
+      <div class="clip-composer glass">
+        <h3 style="margin-bottom:8px" data-i18n="pcControls">لوحة التحكم والأتمتة</h3>
+        <p id="sysDetail" class="muted" style="margin-bottom:12px">...</p>
+        <div class="drop-buttons" style="justify-content:flex-start">
+          <button class="btn btn-primary pc-act" data-act="media_play"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /> تشغيل / إيقاف</button>
+          <button class="btn btn-ghost pc-act" data-act="media_prev"><img src="/assets/icons/prev.svg" class="icon-xs" alt="" /> السابق</button>
+          <button class="btn btn-ghost pc-act" data-act="media_next"><img src="/assets/icons/next.svg" class="icon-xs" alt="" /> التالي</button>
+          <button class="btn btn-ghost pc-act" data-act="vol_up"><img src="/assets/icons/volume.svg" class="icon-xs" alt="" /> رفع الصوت</button>
+          <button class="btn btn-ghost pc-act" data-act="vol_down"><img src="/assets/icons/volume.svg" class="icon-xs" alt="" /> خفض الصوت</button>
+          <button class="btn btn-ghost pc-act" data-act="vol_mute"><img src="/assets/icons/mute.svg" class="icon-xs" alt="" /> كتم</button>
+          <button class="btn btn-ghost pc-act" data-act="notify"><img src="/assets/icons/bell.svg" class="icon-xs" alt="" /> إرسال تنبيه</button>
+          <button class="btn btn-danger pc-act" data-act="lock"><img src="/assets/icons/lock.svg" class="icon-xs" alt="" /> قفل الشاشة</button>
+        </div>
+      </div>
+      <div class="clip-composer glass" style="margin-top:12px;">
+        <h3 style="margin-bottom:8px;">محرك الأتمتة التلقائية (Auto-Pilot)</h3>
+        <div class="drop-buttons" style="justify-content:flex-start; margin-bottom:10px;">
+          <label class="btn btn-ghost btn-sm"><input id="apOrganize" type="checkbox" /> فرز الملفات تلقائياً عند الرفع</label>
+          <label class="btn btn-ghost btn-sm"><input id="apChecksum" type="checkbox" checked /> فحص سلامة الملفات (C++ CRC32)</label>
+        </div>
+        <div id="apLogList" class="clip-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightweight Persistent Mini Audio Player -->
+  <div id="miniAudioBar" class="audio-bar glass hidden">
+    <audio id="miniAudio" preload="metadata"></audio>
+    <button id="audioPlayBtn" class="btn btn-sm btn-primary"><img src="/assets/icons/play.svg" class="icon-xs" alt="" /></button>
+    <button id="audioPrevBtn" class="btn btn-sm btn-ghost"><img src="/assets/icons/prev.svg" class="icon-xs" alt="" /></button>
+    <button id="audioNextBtn" class="btn btn-sm btn-ghost"><img src="/assets/icons/next.svg" class="icon-xs" alt="" /></button>
+    <div style="flex:1; min-width:120px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
+        <span id="audioTitle" class="audio-title">Audio</span>
+        <span id="audioTime" class="player-time">00:00 / 00:00</span>
+      </div>
+      <input id="audioSeek" type="range" min="0" max="100" value="0" step="0.2" class="player-seek" />
+    </div>
+    <select id="audioSpeed" class="btn btn-sm btn-ghost" style="padding:3px 6px;">
+      <option value="0.75">0.75x</option>
+      <option value="1" selected>1x</option>
+      <option value="1.25">1.25x</option>
+      <option value="1.5">1.5x</option>
+      <option value="2">2x</option>
+    </select>
+    <button id="audioLoopBtn" class="btn btn-sm btn-ghost" title="تكرار"><img src="/assets/icons/repeat.svg" class="icon-xs" alt="" /></button>
+    <button id="audioCloseBtn" class="btn btn-sm btn-ghost"><img src="/assets/icons/close.svg" class="icon-xs" alt="" /></button>
+  </div>
+
+    <nav class="mobile-dock glass">
+    <button class="dock-btn active" data-tab="files"><img src="/assets/icons/folder.svg" class="icon-sm" alt="" /><span>الملفات</span></button>
+    <button class="dock-btn" data-tab="watch"><img src="/assets/icons/play.svg" class="icon-sm" alt="" /><span>الفيديو</span></button>
+    <button class="dock-btn" data-tab="stream"><img src="/assets/icons/camera.svg" class="icon-sm" alt="" /><span>بث 60fps</span></button>
+    <button class="dock-btn" data-tab="call"><img src="/assets/icons/video.svg" class="icon-sm" alt="" /><span>مكالمة</span></button>
+    <button class="dock-btn" data-tab="chat"><img src="/assets/icons/send.svg" class="icon-sm" alt="" /><span>الدردشة</span></button>
+  </nav>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

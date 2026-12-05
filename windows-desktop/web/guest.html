@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraDrop • صندوق إلقاء الضيوف</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/app-logo.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container" style="max-width:620px; margin-top:60px;">
+    <div class="dropzone glass" id="guestDrop">
+      <div class="brand-logo float-anim" style="margin:0 auto 14px;">
+        <img src="/assets/icons/upload.svg" alt="Upload" />
+      </div>
+      <h2>صندوق إلقاء الضيوف (Guest Drop Box)</h2>
+      <p class="muted" style="margin:8px 0 18px;">أرسل ملفاتك مباشرة إلى المضيف بأمان — لا يمكن تصفح الملفات الأخرى هنا.</p>
+      <label class="btn btn-primary">
+        <img src="/assets/icons/plus.svg" class="icon-xs" alt="" />
+        <span>اختر ملفات للإرسال</span>
+        <input id="guestInput" type="file" multiple hidden />
+      </label>
+      <div id="guestProg" class="progress-wrap hidden">
+        <div class="progress-info">
+          <span id="guestFileName">Uploading...</span>
+          <span id="guestPct">0%</span>
+        </div>
+        <div class="progress-bar"><div id="guestBar" class="progress-fill"></div></div>
+      </div>
+      <div id="guestLog" style="margin-top:16px; text-align:start;"></div>
+    </div>
+  </main>
+  <script>
+    const input = document.getElementById("guestInput");
+    const dz = document.getElementById("guestDrop");
+    const log = document.getElementById("guestLog");
+    function sendFiles(files) {
+      const arr = Array.from(files);
+      if (!arr.length) return;
+      document.getElementById("guestProg").classList.remove("hidden");
+      let i = 0;
+      function next() {
+        if (i >= arr.length) { document.getElementById("guestProg").classList.add("hidden"); return; }
+        const f = arr[i++];
+        document.getElementById("guestFileName").textContent = f.name;
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/guest/upload");
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(f.name));
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const p = Math.round((e.loaded / e.total) * 100);
+            document.getElementById("guestPct").textContent = p + "%";
+            document.getElementById("guestBar").style.width = p + "%";
+          }
+        };
+        xhr.onload = () => {
+          const item = document.createElement("div");
+          item.className = "muted";
+          item.textContent = "✓ " + f.name;
+          log.appendChild(item);
+          next();
+        };
+        xhr.send(f);
+      }
+      next();
+    }
+    input.onchange = (e) => sendFiles(e.target.files);
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("dragover"); sendFiles(e.dataTransfer.files); };
+  </script>
+</body>
+</html>
